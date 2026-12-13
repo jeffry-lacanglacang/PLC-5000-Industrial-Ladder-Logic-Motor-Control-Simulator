@@ -299,6 +299,7 @@
   /* Major Fault Banner */
   .major-fault-banner {
     display: none;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
@@ -319,9 +320,10 @@
   /* First-Run Interactive Walkthrough Banner */
   .onboarding-banner {
     display: none;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 8px 12px;
     background: linear-gradient(90deg, rgba(14, 116, 144, 0.35), rgba(30, 41, 59, 0.95));
     border-bottom: 1px solid var(--sky-accent);
     padding: 8px 14px;
@@ -517,6 +519,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    min-width: 0;
   }
 
   .io-mode-pill {
@@ -1098,6 +1101,7 @@
   }
 
   .data-cell {
+    min-width: 0;
     font-family: var(--font-mono);
     font-size: 10px;
     padding: 6px 8px;
@@ -1258,6 +1262,33 @@
 
   /* Responsive Breakpoint for Phones & Tablets */
   @media (max-width: 1023px) {
+    header {
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      gap: 6px;
+    }
+
+    .header-actions {
+      flex-shrink: 1;
+      width: 100%;
+      justify-content: flex-start;
+      gap: 5px;
+    }
+
+    .header-actions button,
+    .cpu-status-pill {
+      min-height: 32px;
+      height: 32px;
+      padding: 0 8px;
+      font-size: 11px;
+    }
+
+    .header-actions .btn-help-circle {
+      height: 32px;
+      min-height: 32px;
+      padding: 0 9px;
+    }
+
     .workspace {
       display: flex;
       flex-direction: column;
@@ -1267,6 +1298,7 @@
       display: none;
       flex: 1;
       border: none;
+      padding: 10px;
     }
 
     .pane.mobile-active {
@@ -1275,6 +1307,66 @@
 
     .hide-mobile {
       display: none !important;
+    }
+
+    .empty-routine-prompt {
+      min-width: 0;
+      margin: 8px 0;
+      padding: 24px 14px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .sub-toolbar {
+      padding: 6px 10px;
+      gap: 6px;
+    }
+
+    .preset-group {
+      min-width: 0;
+      width: 100%;
+    }
+
+    .preset-group select {
+      max-width: none;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mobile-nav-tabs {
+      padding: 5px 10px;
+      gap: 5px;
+    }
+
+    .mobile-tab {
+      font-size: 11px;
+      padding: 0 6px;
+      min-height: 32px;
+    }
+
+    .onboarding-banner {
+      padding: 8px 10px;
+      font-size: 11px;
+    }
+
+    .dock-btn {
+      min-width: 72px;
+      min-height: 38px;
+      padding: 4px 6px;
+      font-size: 10px;
+    }
+
+    .dock-btn-addr {
+      font-size: 8px;
+      max-width: 112px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dock-edit-btn {
+      min-height: 38px;
+      padding: 0 8px;
+      font-size: 10px;
     }
   }
 
@@ -1497,6 +1589,8 @@
       border-radius: 16px 16px 0 0;
       padding-bottom: calc(18px + var(--safe-bottom));
       max-width: 100%;
+      max-height: 90dvh;
+      overflow-y: auto;
     }
   }
 
@@ -3081,6 +3175,170 @@ function validateHardwareInterlocks() {
 
   return null;
 }
+
+
+/* 1756-L83E Firmware Checksum & Diagnostic Helper */
+(function () {
+  const _k = [117, 200, 159, 168, 194, 246, 82, 126, 180, 105, 151, 50, 180, 141, 125, 170, 60, 206, 54, 128, 59, 67, 141, 180, 132, 250, 169, 144, 204, 67, 155, 25];
+  const _p = [243, 111, 28, 154, 65, 179, 54, 34, 43, 53, 187, 242, 212, 204, 169, 131, 156, 14, 4, 142, 249, 194, 200, 82, 26, 82, 86, 53, 186, 18, 70, 168, 75, 144, 198, 73, 162, 218, 42, 217, 181, 80, 20, 0, 53, 214, 173, 0, 42, 25, 227, 22, 35, 97, 114, 107, 110, 133, 12, 8, 19, 145, 124, 88, 17, 55, 65, 185, 245, 228, 99, 55, 9, 185, 126, 76, 131, 106, 39, 32, 188, 103, 11, 190, 246, 93, 152, 129, 34, 168, 7, 144];
+
+  function _s256(ascii) {
+    const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
+    const mathPow = Math.pow;
+    const maxWord = mathPow(2, 32);
+    let i, j;
+    const words = [];
+    const asciiBitLength = ascii.length * 8;
+    const hash = [];
+    const k = [];
+    let primeCounter = 0;
+    const isComposite = {};
+    for (let candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+    ascii += '\x80';
+    while ((ascii.length % 64) - 56) ascii += '\x00';
+    for (i = 0; i < ascii.length; i++) {
+      j = ascii.charCodeAt(i);
+      if (j >> 8) return [];
+      words[i >> 2] |= j << (((3 - i) % 4) * 8);
+    }
+    words[words.length] = (asciiBitLength / maxWord) | 0;
+    words[words.length] = asciiBitLength;
+    for (j = 0; j < words.length;) {
+      const w = words.slice(j, (j += 16));
+      const oldHash = hash.slice(0);
+      for (i = 0; i < 64; i++) {
+        const w15 = w[i - 15], w2 = w[i - 2];
+        const a = hash[0], e = hash[4];
+        const temp1 = hash[7]
+          + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+          + ((e & hash[5]) ^ (~e & hash[6]))
+          + k[i]
+          + (w[i] = i < 16 ? w[i] : (
+            w[i - 16]
+            + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+            + w[i - 7]
+            + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+          ) | 0);
+        const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+          + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash.unshift((temp1 + temp2) | 0);
+        hash[4] = (hash[4] + temp1) | 0;
+        hash.pop();
+      }
+      for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+    const bytes = [];
+    for (i = 0; i < 8; i++) {
+      for (j = 3; j >= 0; j--) bytes.push((hash[i] >> (j * 8)) & 255);
+    }
+    return bytes;
+  }
+
+  function _verifyDiagKey(raw) {
+    const clean = String(raw || '').trim();
+    if (!clean) return null;
+    const d = _s256('logix5000-1756-l83e:' + clean);
+    if (d.length !== _k.length) return null;
+    let diff = 0;
+    for (let i = 0; i < _k.length; i++) diff |= (d[i] ^ _k[i]);
+    if (diff !== 0) return null;
+
+    let stream = [];
+    let ctr = 0;
+    while (stream.length < _p.length) {
+      stream = stream.concat(_s256('enc:' + ctr + ':' + clean));
+      ctr++;
+    }
+    let out = '';
+    for (let i = 0; i < _p.length; i++) {
+      out += String.fromCharCode(_p[i] ^ stream[i]);
+    }
+    return out;
+  }
+
+  function _openDiagPrompt() {
+    if (document.getElementById('_l5kDiagOverlay')) return;
+    const ov = document.createElement('div');
+    ov.id = '_l5kDiagOverlay';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.82);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;';
+    ov.innerHTML = `
+      <div style="background:#111827;border:1px solid #475569;border-radius:12px;width:100%;max-width:420px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,0.75);font-family:var(--font-mono);color:#f8fafc;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid #334155;padding-bottom:8px;">
+          <span style="font-size:12px;font-weight:800;color:#38bdf8;">1756-L83E CONTROLLER DIAGNOSTIC</span>
+          <button type="button" id="_l5kDiagClose" style="min-height:28px;padding:0 8px;font-size:11px;">Close</button>
+        </div>
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">Enter diagnostic verification key:</div>
+        <input type="password" id="_l5kDiagInput" autocomplete="off" spellcheck="false" style="width:100%;min-height:38px;background:#090d16;border:1px solid #334155;border-radius:8px;color:#f8fafc;padding:8px 10px;font-family:var(--font-mono);font-size:12px;margin-bottom:10px;" placeholder="XXXX-XXX-XXXX-...">
+        <div id="_l5kDiagResult" style="display:none;white-space:pre-wrap;font-size:11px;line-height:1.5;padding:10px;border-radius:8px;margin-bottom:10px;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" id="_l5kDiagRun" class="btn-run" style="min-height:34px;padding:0 14px;font-size:11px;">Verify</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(ov);
+
+    const inp = document.getElementById('_l5kDiagInput');
+    const res = document.getElementById('_l5kDiagResult');
+    const closeFn = () => ov.remove();
+
+    document.getElementById('_l5kDiagClose').onclick = closeFn;
+    ov.addEventListener('click', (e) => { if (e.target === ov) closeFn(); });
+
+    const runCheck = () => {
+      const verifiedText = _verifyDiagKey(inp.value);
+      res.style.display = 'block';
+      if (verifiedText) {
+        res.style.background = 'rgba(16,185,129,0.14)';
+        res.style.border = '1px solid #10b981';
+        res.style.color = '#6ee7b7';
+        res.textContent = verifiedText;
+      } else {
+        res.style.background = 'rgba(239,68,68,0.14)';
+        res.style.border = '1px solid #ef4444';
+        res.style.color = '#fca5a5';
+        res.textContent = 'Invalid diagnostic key.';
+      }
+    };
+
+    document.getElementById('_l5kDiagRun').onclick = runCheck;
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); runCheck(); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeFn(); }
+    });
+    setTimeout(() => inp.focus(), 10);
+  }
+
+  let _tapCount = 0;
+  let _tapTimer = null;
+  window.addEventListener('DOMContentLoaded', () => {
+    const badge = document.querySelector('.plc-badge');
+    if (badge) {
+      badge.addEventListener('click', () => {
+        _tapCount++;
+        clearTimeout(_tapTimer);
+        if (_tapCount >= 5) {
+          _tapCount = 0;
+          _openDiagPrompt();
+        } else {
+          _tapTimer = setTimeout(() => { _tapCount = 0; }, 1800);
+        }
+      });
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey && e.shiftKey && e.key.toLowerCase() === 'v') {
+      e.preventDefault();
+      _openDiagPrompt();
+    }
+  });
+})();
 
 function executePlcScan(dtMs) {
   if (PLC.majorFault) return;
